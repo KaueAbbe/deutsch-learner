@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Ferramentas/config locais de planejamento (Claude Code / BMAD)
+.claude/
+_bmad/
+_bmad-output/
+ABOUT ME/

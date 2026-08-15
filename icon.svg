@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Deutsch Lerner">
+  <rect width="512" height="512" rx="112" fill="#3f7d6e"/>
+  <rect x="96" y="120" width="320" height="272" rx="24" fill="#ffffff"/>
+  <rect x="248" y="120" width="16" height="272" fill="#e7f0ed"/>
+  <text x="178" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="170" font-weight="700" fill="#3f7d6e" text-anchor="middle">D</text>
+  <text x="334" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="170" font-weight="700" fill="#356b5e" text-anchor="middle">L</text>
+</svg>

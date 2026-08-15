@@ -1,0 +1,19 @@
+{
+  "name": "Deutsch Lerner",
+  "short_name": "Deutsch Lerner",
+  "description": "Companheiro pessoal de estudo de alemão — espelho do seu conhecimento, offline.",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#3f7d6e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

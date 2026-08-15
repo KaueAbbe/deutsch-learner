@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch Lerner</title>
+<meta name="theme-color" content="#11212D">
+<meta name="description" content="Companheiro pessoal de estudo de alemão — espelho do seu conhecimento, offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    /* Tema escuro — paleta base (escuro → claro):
+       #06141B · #11212D · #253745 · #4A5C6A · #9BA8AB · #CCD0CF */
+    --bg: #06141B;            /* fundo da página */
+    --surface: #11212D;       /* cards */
+    --border: #253745;
+    --text: #CCD0CF;          /* texto claro */
+    --muted: #9BA8AB;
+    --accent: #9BA8AB;        /* destaque claro (legível no escuro) */
+    --accent-hover: #b6c0c1;
+    --accent-soft: rgba(155, 168, 171, 0.15);
+    --on-accent: #06141B;     /* texto sobre fundo de destaque */
+    --der: #6ea8ff;           /* azul */
+    --die: #ff7a7a;           /* vermelho */
+    --das: #5fd68a;           /* verde */
+    --danger: #e06a6f;
+    --ok: #4caf7d;
+    --warn: #d8a94a;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.40);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    background-image: radial-gradient(1200px 720px at 50% -12%, #1b3346 0%, #0c1c26 42%, #06141B 78%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Layout ---------- */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 14px 20px 0;
+  }
+  .brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+  }
+  .brand span { color: var(--accent); }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+  }
+  nav.tabs button {
+    flex: 1;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .12s, border-color .12s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 22px 20px 80px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fade .15s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ---------- Sub-tabs ---------- */
+  .subtabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .subtabs button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .subtabs button:hover { color: var(--text); }
+  .subtabs button.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .subview { display: none; }
+  .subview.active { display: block; }
+
+  /* ---------- Caderno / Gramática: duas colunas ---------- */
+  .split-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .split-cols .panel { margin-bottom: 0; }
+  .split-cols .col-form { position: sticky; top: 12px; }
+  @media (max-width: 720px) {
+    .split-cols { grid-template-columns: 1fr; }
+    .split-cols .col-form { position: static; }
+  }
+  /* Alarga as abas Caderno, Gramática e Progresso para as duas colunas respirarem */
+  main:has(#view-caderno.active),
+  main:has(#view-gramatica.active),
+  main:has(#view-progresso.active) { max-width: 1040px; }
+  @media (max-width: 720px) {
+    main:has(#view-caderno.active),
+    main:has(#view-gramatica.active),
+    main:has(#view-progresso.active) { max-width: 760px; }
+  }
+
+  /* ---------- Progresso: duas colunas ---------- */
+  .progresso-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  .progresso-cols .panel { margin-bottom: 0; }
+  @media (max-width: 720px) {
+    .progresso-cols { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Cards / surfaces ---------- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .panel h2 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .panel h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.82rem; display:block; margin-top:4px; }
+
+  /* ---------- Forms ---------- */
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .hint { font-weight: 400; color: var(--muted); }
+  input[type="text"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+  }
+  textarea { resize: vertical; min-height: 110px; line-height: 1.55; }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 12px;
+  }
+
+  /* ---------- Buttons ---------- */
+  button { font-family: inherit; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent);
+    color: var(--on-accent);
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-block { width: 100%; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--accent);
+    border-color: var(--border);
+  }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+  .btn-danger-ghost {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--border);
+  }
+  .btn-danger-ghost:hover { background: rgba(224, 106, 111, 0.14); }
+
+  /* ---------- Word list ---------- */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .toolbar input { flex: 1; }
+  .count-badge {
+    font-size: 0.82rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .word-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .word-card:last-child { border-bottom: none; }
+  .word-main { flex: 1; min-width: 0; }
+  .word-head {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+    word-break: break-word;
+  }
+  .art { font-weight: 700; }
+  .art.der { color: var(--der); }
+  .art.die { color: var(--die); }
+  .art.das { color: var(--das); }
+  .word-meaning { color: var(--text); }
+  .word-meta { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+  .word-example {
+    font-size: 0.88rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 4px;
+  }
+  .word-actions { display: flex; flex-direction: column; gap: 6px; }
+
+  /* ---------- Maturidade (#8 Palavra que Evolui) ---------- */
+  .maturity {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 6px;
+    vertical-align: middle;
+  }
+  .mat-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .mat-dot.on { background: var(--accent); }
+  .mat-label { font-size: 0.72rem; color: var(--muted); margin-left: 4px; }
+  .rigor-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--warn);
+    border: 1px solid var(--warn);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-left: 6px;
+  }
+
+  /* ---------- Tags (#11) ---------- */
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .tag-chip {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 2px 10px;
+    cursor: pointer;
+  }
+  .tag-chip:hover { border-color: var(--accent); }
+  .tag-chip.static { cursor: default; }
+  .tag-chip.static:hover { border-color: transparent; }
+
+  /* ---------- Frase card ---------- */
+  .frase-de { font-size: 1.08rem; font-weight: 700; word-break: break-word; }
+  .frase-pt { color: var(--muted); margin-top: 2px; }
+
+  /* ---------- Grammar ---------- */
+  .gram-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: var(--surface);
+  }
+  .gram-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .gram-title { font-weight: 700; font-size: 1.05rem; }
+  .gram-body { white-space: pre-wrap; color: var(--text); }
+  .gram-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .gram-filter-bar {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px; font-size: 0.88rem; color: var(--muted);
+  }
+
+  /* ---------- Training ---------- */
+  .train-counter {
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 16px;
+  }
+  .flashcard {
+    text-align: center;
+    padding: 36px 20px;
+  }
+  .flash-prompt-label {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--accent); margin-bottom: 12px;
+  }
+  .flash-word {
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .flash-word.smaller { font-size: 1.6rem; }
+  .flash-example {
+    font-size: 1rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 14px;
+  }
+  .flash-divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  .flash-answer { font-size: 1.5rem; font-weight: 600; }
+  .flash-plural { font-size: 1.05rem; color: var(--muted); margin-top: 6px; }
+
+  .answer-input { max-width: 360px; margin: 0 auto; text-align: center; font-size: 1.15rem; }
+  .feedback { margin-top: 18px; font-weight: 600; }
+  .feedback.exato { color: var(--ok); }
+  .feedback.quase { color: var(--warn); }
+  .feedback.errado { color: var(--danger); }
+  .feedback .corr { display:block; font-weight:400; color: var(--muted); font-size:0.9rem; margin-top:4px; }
+
+  .rate-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .rate-buttons.three { grid-template-columns: repeat(3, 1fr); }
+  .rate-buttons .btn { flex-direction: column; line-height: 1.2; padding: 14px 8px; }
+  .rate-buttons small { font-weight: 400; opacity: 0.85; font-size: 0.72rem; }
+  .rate-bad { background: #c0563c; color: #fff; }
+  .rate-bad:hover { background: #a8482f; }
+  .rate-good { background: var(--accent); }
+  .rate-good:hover { background: var(--accent-hover); }
+
+  /* ---------- Mode menu ---------- */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mode-card {
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color .12s, box-shadow .12s;
+  }
+  .mode-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .mode-card:disabled { opacity: 0.5; cursor: not-allowed; }
+  .mode-card .mc-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+  .mode-card .mc-desc { font-size: 0.84rem; color: var(--muted); }
+  .mode-card .mc-badge { font-size: 0.78rem; font-weight: 600; color: var(--accent); margin-top: 8px; }
+
+  /* ---------- Empty / summary states ---------- */
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px 16px;
+  }
+  .empty .big { font-size: 2.4rem; margin-bottom: 8px; }
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .stat {
+    text-align: center;
+    padding: 14px 8px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .stat .num { font-size: 1.6rem; font-weight: 700; }
+  .stat .lbl { font-size: 0.78rem; color: var(--muted); }
+
+  /* ---------- Espelho / Progresso ---------- */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .dash-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .dash-card .num { font-size: 1.8rem; font-weight: 700; }
+  .dash-card .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .dash-card .num.accent { color: var(--accent); }
+  .bar-track { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 10px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%) translateY(20px);
+    background: #253745;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 50;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Flexão / declinação ---------- */
+  .flex-block { border-top: 1px solid var(--border); margin: 4px 0 14px; padding-top: 12px; }
+  .flex-legend { font-size: 0.82rem; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+  .flex-grid-wrap { overflow-x: auto; }
+  table.flex-grid { border-collapse: collapse; width: 100%; min-width: 380px; }
+  table.flex-grid th, table.flex-grid td { padding: 4px 6px; text-align: left; }
+  table.flex-grid thead th { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  table.flex-grid tbody th { font-size: 0.78rem; color: var(--muted); font-weight: 700; white-space: nowrap; padding-right: 8px; }
+  table.flex-grid input { padding: 7px 9px; font-size: 0.92rem; }
+
+  details.declension { margin-top: 8px; }
+  details.declension summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--accent); list-style: none; }
+  details.declension summary::-webkit-details-marker { display: none; }
+  details.declension summary::before { content: "▸ "; }
+  details.declension[open] summary::before { content: "▾ "; }
+  table.flex-ref { border-collapse: collapse; margin-top: 6px; font-size: 0.86rem; }
+  table.flex-ref th, table.flex-ref td { padding: 3px 12px 3px 0; text-align: left; }
+  table.flex-ref thead th { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  table.flex-ref tbody th { font-size: 0.78rem; color: var(--muted); white-space: nowrap; font-weight: 700; }
+  table.flex-ref td { color: var(--text); }
+  .flex-sub { font-size: 0.86rem; color: var(--muted); margin-top: 5px; }
+  .flex-sub strong { color: var(--text); }
+
+  /* ---------- Listas compactas com "mais detalhes" e paginação ---------- */
+  .word-detalhes { margin-top: 4px; }
+  .link-toggle {
+    background: none;
+    border: none;
+    padding: 4px 0 0;
+    margin-top: 2px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .link-toggle:hover { text-decoration: underline; }
+
+  @media (max-width: 480px) {
+    .flash-word { font-size: 1.8rem; }
+    .row { grid-template-columns: 90px 1fr; }
+    main { padding: 18px 14px 80px; }
+    .header-inner { padding: 12px 14px 0; }
+    .mode-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1 class="brand">Deutsch <span>Lerner</span></h1>
+    <nav class="tabs">
+      <button data-view="caderno" class="active">Caderno</button>
+      <button data-view="treino">Treino</button>
+      <button data-view="gramatica">Gramática</button>
+      <button data-view="progresso">Progresso</button>
+      <button data-view="arquivos">Arquivos</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== CADERNO ===================== -->
+  <section id="view-caderno" class="view active">
+    <div class="subtabs">
+      <button data-sub="palavras" class="active">Palavras</button>
+      <button data-sub="frases">Frases</button>
+    </div>
+
+    <!-- ---- Sub-aba: Palavras ---- -->
+    <div id="sub-palavras" class="subview active">
+     <div class="split-cols">
+      <div class="panel col-form">
+        <h2 id="word-form-title">Adicionar palavra</h2>
+        <form id="word-form">
+          <input type="hidden" id="word-id">
+          <div class="field">
+            <label for="f-tipo">Tipo de palavra</label>
+            <select id="f-tipo">
+              <option value="substantivo">Substantivo</option>
+              <option value="artigo">Artigo / Pronome</option>
+              <option value="adjetivo">Adjetivo</option>
+              <option value="verbo">Verbo</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="row">
+              <div>
+                <label for="f-artigo">Artigo</label>
+                <select id="f-artigo">
+                  <option value="der">der</option>
+                  <option value="die">die</option>
+                  <option value="das">das</option>
+                  <option value="—">—</option>
+                </select>
+              </div>
+              <div>
+                <label for="f-palavra">Palavra</label>
+                <input type="text" id="f-palavra" placeholder="Hund" autocomplete="off" required>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-significado">Significado</label>
+            <input type="text" id="f-significado" placeholder="cachorro" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="f-plural">Plural <span class="hint">(opcional — ex: die Bücher)</span></label>
+            <input type="text" id="f-plural" placeholder="die Hunde" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-exemplo">Exemplo <span class="hint">(opcional — uma frase em alemão)</span></label>
+            <input type="text" id="f-exemplo" placeholder="Der Hund schläft." autocomplete="off">
+          </div>
+          <div id="flexao-container"></div>
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-block" id="word-submit">Adicionar palavra</button>
+            <button type="button" class="btn btn-ghost" id="word-cancel" style="display:none;">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <input type="text" id="search" placeholder="Buscar por palavra ou significado…" autocomplete="off">
+          <span class="count-badge" id="word-count"></span>
+        </div>
+        <div id="word-list"></div>
+      </div>
+     </div>
+    </div>
+
+    <!-- ---- Sub-aba: Frases ---- -->
+    <div id="sub-frases" class="subview">
+     <div class="split-cols">
+      <div class="panel col-form">
+        <h2 id="frase-form-title">Adicionar frase
+          <span class="sub">Anote frases, expressões e chunks que você encontrou — alemão ↔ português.</span>
+        </h2>
+        <form id="frase-form">
+          <input type="hidden" id="frase-id">
+          <div class="field">
+            <label for="fr-de">Em alemão</label>
+            <input type="text" id="fr-de" placeholder="Ich habe keine Ahnung." autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="fr-pt">Em português</label>
+            <input type="text" id="fr-pt" placeholder="Não faço ideia." autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="fr-tags">Tags gramaticais <span class="hint">(opcional — separe por vírgula: Akkusativ, pergunta, passado)</span></label>
+            <input type="text" id="fr-tags" placeholder="expressão, negação" autocomplete="off">
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-block" id="frase-submit">Adicionar frase</button>
+            <button type="button" class="btn btn-ghost" id="frase-cancel" style="display:none;">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <input type="text" id="frase-search" placeholder="Buscar nas frases…" autocomplete="off">
+          <span class="count-badge" id="frase-count"></span>
+        </div>
+        <div id="frase-list"></div>
+      </div>
+     </div>
+    </div>
+  </section>
+
+  <!-- ===================== TREINO ===================== -->
+  <section id="view-treino" class="view">
+    <div class="panel" id="train-container"></div>
+  </section>
+
+  <!-- ===================== GRAMÁTICA ===================== -->
+  <section id="view-gramatica" class="view">
+   <div class="split-cols">
+    <div class="panel col-form">
+      <h2 id="gram-form-title">Adicionar anotação</h2>
+      <form id="gram-form">
+        <input type="hidden" id="gram-id">
+        <div class="field">
+          <label for="g-titulo">Título</label>
+          <input type="text" id="g-titulo" placeholder="Akkusativ — artigos" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="g-corpo">Anotação</label>
+          <textarea id="g-corpo" placeholder="der → den&#10;die → die&#10;das → das" required></textarea>
+        </div>
+        <div class="field">
+          <label for="g-tags">Tags <span class="hint">(opcional — ligam frases a esta regra: Akkusativ, preposição)</span></label>
+          <input type="text" id="g-tags" placeholder="Akkusativ" autocomplete="off">
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button type="submit" class="btn btn-block" id="gram-submit">Adicionar anotação</button>
+          <button type="button" class="btn btn-ghost" id="gram-cancel" style="display:none;">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      <div id="gram-filter-bar"></div>
+      <div id="gram-list"></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- ===================== PROGRESSO ===================== -->
+  <section id="view-progresso" class="view">
+    <div class="progresso-cols">
+      <div class="panel">
+        <h2>Espelho de evolução</h2>
+        <div id="dashboard"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Itens para reforçar
+          <span class="sub">Palavras e frases com maior taxa de erro histórico (mínimo 2 tentativas), fora do calendário de SRS.</span>
+        </h2>
+        <div id="reforco-lista"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ARQUIVOS ===================== -->
+  <section id="view-arquivos" class="view">
+    <div class="panel">
+      <h2>Arquivo de dados
+        <span class="sub">Sincronize automaticamente com um arquivo .json de verdade no seu computador. O navegador continua como cópia de segurança.</span>
+      </h2>
+      <div id="file-status"></div>
+      <div id="file-actions" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Dados &amp; backup</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">
+        Seus dados ficam apenas neste navegador. Exporte um backup de vez em quando.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="exportarDados()">Exportar backup (.json)</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">Importar backup</button>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none;">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Semente inicial
+        <span class="sub">Cole uma lista para popular o caderno rápido. Formato por linha: <strong>palavra ; significado ; artigo</strong> (artigo opcional).</span>
+      </h2>
+      <div class="field">
+        <textarea id="seed-text" placeholder="Hund ; cachorro ; der&#10;Katze ; gata ; die&#10;Haus ; casa ; das"></textarea>
+      </div>
+      <button class="btn" onclick="importarSemente()">Importar lista</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Persistência (localStorage)
+   ============================================================ */
+const KEY_PALAVRAS = "deutsch_palavras";
+const KEY_GRAMATICA = "deutsch_gramatica";
+const KEY_FRASES = "deutsch_frases";
+
+function load(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.error("Falha ao ler " + key, e);
+    return [];
+  }
+}
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error("Falha ao salvar " + key, e);
+    toast("Erro ao salvar dados");
+  }
+  // espelha também no arquivo de dados, se conectado
+  if (typeof persistirArquivo === "function") persistirArquivo();
+}
+
+let palavras = load(KEY_PALAVRAS);
+let gramatica = load(KEY_GRAMATICA);
+let frases = load(KEY_FRASES);
+
+/* ============================================================
+   Migração de dados (Onda 0 — defaults retrocompatíveis)
+   ============================================================ */
+function migrarPalavras() {
+  let mudou = false;
+  palavras.forEach(w => {
+    if (typeof w.nivel !== "number") { w.nivel = 0; mudou = true; }
+    if (typeof w.nivelRigor !== "number") { w.nivelRigor = 1; mudou = true; }
+    if (!Array.isArray(w.historico)) { w.historico = []; mudou = true; }
+    if (!w.proximaRevisao) { w.proximaRevisao = nowISO(); mudou = true; }
+    if (!w.criadoEm) { w.criadoEm = nowISO(); mudou = true; }
+  });
+  if (mudou) save(KEY_PALAVRAS, palavras);
+}
+function migrarFrases() {
+  let mudou = false;
+  frases.forEach(f => {
+    if (!Array.isArray(f.tags)) { f.tags = []; mudou = true; }
+    if (typeof f.nivel !== "number") { f.nivel = 0; mudou = true; }
+    if (typeof f.nivelRigor !== "number") { f.nivelRigor = 1; mudou = true; }
+    if (!Array.isArray(f.historico)) { f.historico = []; mudou = true; }
+    if (!f.proximaRevisao) { f.proximaRevisao = nowISO(); mudou = true; }
+    if (!f.criadoEm) { f.criadoEm = nowISO(); mudou = true; }
+  });
+  if (mudou) save(KEY_FRASES, frases);
+}
+function migrarGramatica() {
+  let mudou = false;
+  gramatica.forEach(g => {
+    if (!Array.isArray(g.tags)) { g.tags = []; mudou = true; }
+  });
+  if (mudou) save(KEY_GRAMATICA, gramatica);
+}
+
+/* ============================================================
+   Utilidades
+   ============================================================ */
+function uid() {
+  if (window.crypto && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+}
+
+function nowISO() { return new Date().toISOString(); }
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* Estrutura de declinação (gênero × caso) */
+const CASOS = [
+  { key: "nominativ", label: "Nominativ" },
+  { key: "akkusativ", label: "Akkusativ" },
+  { key: "dativ", label: "Dativ" },
+  { key: "genitiv", label: "Genitiv" }
+];
+const GENEROS = [
+  { key: "m", label: "Maskulin" },
+  { key: "f", label: "Feminin" },
+  { key: "n", label: "Neutrum" },
+  { key: "pl", label: "Plural" }
+];
+
+/* Repetição espaçada por nível de domínio (dias) */
+const SRS_DIAS = [1, 2, 4, 7, 14, 30];
+const NIVEL_MAX = 5;
+const NIVEL_DOMINADA = 4;     // a partir daqui a palavra é "dominada" (Boss Fight)
+const NIVEL_PROMOVE_RIGOR = 3; // progressive overload: graduação N1 -> N2
+const REFORCO_MIN_TENTATIVAS = 2; // mínimo de tentativas para considerar a taxa de erro confiável
+const REFORCO_LIMITE = 15;        // máximo de itens exibidos/treinados por sessão de reforço
+
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+}
+function diaChave(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+/* Verificação de resposta digitada (Nível 2):
+   testa recall + ortografia (maiúscula, Umlaut, ß).
+   Retorna 'exato' | 'quase' (só ortografia) | 'errado'. */
+function normalizar(s) {
+  return s.trim().toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .replace(/\s+/g, " ");
+}
+function verificar(digitado, esperado) {
+  const d = (digitado || "").trim();
+  const e = (esperado || "").trim();
+  if (!d) return "errado";
+  if (d === e) return "exato";
+  if (normalizar(d) === normalizar(e)) return "quase";
+  return "errado";
+}
+
+/* Histórico / estatísticas por item */
+function registrarHistorico(item, ok) {
+  if (!Array.isArray(item.historico)) item.historico = [];
+  item.historico.push({ ts: Date.now(), ok: !!ok });
+}
+function taxaErro(item) {
+  const h = item.historico || [];
+  if (!h.length) return 0;
+  const err = h.filter(x => !x.ok).length;
+  return err / h.length;
+}
+function ultimoErroTs(item) {
+  const h = item.historico || [];
+  const erros = h.filter(x => !x.ok);
+  return erros.length ? erros[erros.length - 1].ts : 0;
+}
+/* Itens fracos: taxa de erro histórica alta, com dados suficientes para confiar na taxa.
+   Ignora o calendário de SRS de propósito — o objetivo é reforço prioritário, não a fila do dia. */
+function itensFracos(lista) {
+  return lista
+    .filter(item => (item.historico || []).length >= REFORCO_MIN_TENTATIVAS && taxaErro(item) > 0)
+    .sort((a, b) => taxaErro(b) - taxaErro(a) || ultimoErroTs(b) - ultimoErroTs(a));
+}
+function palavrasFracas() { return itensFracos(palavras); }
+function frasesFracas() { return itensFracos(frases); }
+
+/* Aplica resultado de revisão SRS (atualiza nível + próxima revisão) */
+function aplicarResultadoSRS(item, ok) {
+  registrarHistorico(item, ok);
+  if (ok) {
+    item.nivel = Math.min((item.nivel || 0) + 1, NIVEL_MAX);
+    if (item.nivel >= NIVEL_PROMOVE_RIGOR && (item.nivelRigor || 1) < 2) {
+      item.nivelRigor = 2; // progressive overload
+    }
+  } else {
+    item.nivel = Math.max(0, (item.nivel || 0) - 1);
+  }
+  const dias = ok ? SRS_DIAS[Math.min(item.nivel, SRS_DIAS.length - 1)] : 1;
+  item.proximaRevisao = addDays(new Date(), dias).toISOString();
+}
+
+/* ============================================================
+   Navegação por abas
+   ============================================================ */
+const tabButtons = document.querySelectorAll("nav.tabs button");
+const views = document.querySelectorAll(".view");
+
+function showView(name) {
+  tabButtons.forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  views.forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  if (name === "treino") openTrainMenu();
+  if (name === "progresso") { renderDashboard(); renderReforco(); }
+  if (name === "arquivos") atualizarStatusArquivo();
+  if (name === "gramatica") renderGram();
+}
+tabButtons.forEach(btn => {
+  btn.addEventListener("click", () => showView(btn.dataset.view));
+});
+
+/* Sub-abas do Caderno */
+const subButtons = document.querySelectorAll(".subtabs button");
+const subViews = document.querySelectorAll(".subview");
+subButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    const name = btn.dataset.sub;
+    subButtons.forEach(b => b.classList.toggle("active", b.dataset.sub === name));
+    subViews.forEach(v => v.classList.toggle("active", v.id === "sub-" + name));
+  });
+});
+
+/* ============================================================
+   Caderno — Palavras
+   ============================================================ */
+const wordForm = document.getElementById("word-form");
+const searchInput = document.getElementById("search");
+const tipoSelect = document.getElementById("f-tipo");
+const flexaoContainer = document.getElementById("flexao-container");
+
+tipoSelect.addEventListener("change", () => renderFlexaoFields(tipoSelect.value, null));
+
+function renderFlexaoFields(tipo, flex) {
+  flex = flex || {};
+  if (tipo === "artigo") {
+    const cols = GENEROS.map(g => "<th>" + g.label + "</th>").join("");
+    const rows = CASOS.map(c => {
+      const cells = GENEROS.map(g => {
+        const v = (flex[c.key] && flex[c.key][g.key]) || "";
+        return '<td><input type="text" autocomplete="off" data-caso="' + c.key +
+          '" data-genero="' + g.key + '" value="' + escapeHtml(v) + '"></td>';
+      }).join("");
+      return "<tr><th>" + c.label + "</th>" + cells + "</tr>";
+    }).join("");
+    flexaoContainer.innerHTML =
+      '<div class="flex-block"><div class="flex-legend">Declinação (gênero × caso)</div>' +
+      '<div class="flex-grid-wrap"><table class="flex-grid"><thead><tr><th></th>' + cols +
+      "</tr></thead><tbody>" + rows + "</tbody></table></div></div>";
+  } else if (tipo === "substantivo") {
+    flexaoContainer.innerHTML =
+      '<div class="flex-block"><div class="flex-legend">Formas do substantivo</div>' +
+      '<div class="field"><label>Genitiv singular <span class="hint">(ex: des Hundes)</span></label>' +
+      '<input type="text" autocomplete="off" data-flex="genitivSingular" value="' + escapeHtml(flex.genitivSingular || "") + '"></div>' +
+      '<div class="field" style="margin-bottom:0;"><label>Dativ plural <span class="hint">(ex: den Hunden)</span></label>' +
+      '<input type="text" autocomplete="off" data-flex="dativPlural" value="' + escapeHtml(flex.dativPlural || "") + '"></div>' +
+      "</div>";
+  } else {
+    flexaoContainer.innerHTML = "";
+  }
+}
+
+function collectFlexao(tipo) {
+  if (tipo === "artigo") {
+    const out = {};
+    let any = false;
+    CASOS.forEach(c => {
+      GENEROS.forEach(g => {
+        const inp = flexaoContainer.querySelector('[data-caso="' + c.key + '"][data-genero="' + g.key + '"]');
+        const v = inp ? inp.value.trim() : "";
+        if (v) {
+          if (!out[c.key]) out[c.key] = {};
+          out[c.key][g.key] = v;
+          any = true;
+        }
+      });
+    });
+    return any ? out : null;
+  }
+  if (tipo === "substantivo") {
+    const out = {};
+    flexaoContainer.querySelectorAll("[data-flex]").forEach(inp => {
+      const v = inp.value.trim();
+      if (v) out[inp.dataset.flex] = v;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  return null;
+}
+
+function flexaoRefHtml(w) {
+  if (!w.flexao) return "";
+  if (w.tipo === "artigo") {
+    const cols = GENEROS.map(g => "<th>" + g.label + "</th>").join("");
+    let any = false;
+    const rows = CASOS.map(c => {
+      const cells = GENEROS.map(g => {
+        const v = (w.flexao[c.key] && w.flexao[c.key][g.key]) || "";
+        if (v) any = true;
+        return "<td>" + (v ? escapeHtml(v) : "–") + "</td>";
+      }).join("");
+      return "<tr><th>" + c.label + "</th>" + cells + "</tr>";
+    }).join("");
+    if (!any) return "";
+    return '<div class="flex-grid-wrap"><table class="flex-ref"><thead><tr><th></th>' + cols +
+      "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+  }
+  if (w.tipo === "substantivo") {
+    const parts = [];
+    if (w.flexao.genitivSingular) parts.push("Genitiv sing.: <strong>" + escapeHtml(w.flexao.genitivSingular) + "</strong>");
+    if (w.flexao.dativPlural) parts.push("Dativ pl.: <strong>" + escapeHtml(w.flexao.dativPlural) + "</strong>");
+    if (!parts.length) return "";
+    return '<div class="flex-sub">' + parts.join(" · ") + "</div>";
+  }
+  return "";
+}
+
+/* Indicador discreto de maturidade (#8 Palavra que Evolui) */
+function maturidadeHtml(item) {
+  const nivel = Math.max(0, Math.min(item.nivel || 0, NIVEL_MAX));
+  let dots = "";
+  for (let i = 1; i <= NIVEL_MAX; i++) {
+    dots += '<span class="mat-dot' + (i <= nivel ? " on" : "") + '"></span>';
+  }
+  const rigor = (item.nivelRigor || 1) >= 2 ? '<span class="rigor-tag">digitar</span>' : "";
+  return '<div class="maturity">' + dots +
+    '<span class="mat-label">' + nivel + '/' + NIVEL_MAX + '</span>' + rigor + '</div>';
+}
+
+wordForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("word-id").value;
+  const palavra = document.getElementById("f-palavra").value.trim();
+  const significado = document.getElementById("f-significado").value.trim();
+  if (!palavra || !significado) return;
+
+  const tipo = tipoSelect.value;
+  const dados = {
+    tipo,
+    artigo: document.getElementById("f-artigo").value,
+    palavra,
+    significado,
+    plural: document.getElementById("f-plural").value.trim(),
+    exemplo: document.getElementById("f-exemplo").value.trim(),
+    flexao: collectFlexao(tipo)
+  };
+
+  if (id) {
+    const w = palavras.find(p => p.id === id);
+    if (w) Object.assign(w, dados);
+    toast("Palavra atualizada");
+  } else {
+    palavras.push({
+      id: uid(),
+      ...dados,
+      nivel: 0,
+      nivelRigor: 1,
+      historico: [],
+      proximaRevisao: nowISO(),
+      criadoEm: nowISO()
+    });
+    toast("Palavra adicionada");
+  }
+  save(KEY_PALAVRAS, palavras);
+  resetWordForm();
+  renderWords();
+});
+
+document.getElementById("word-cancel").addEventListener("click", resetWordForm);
+
+function resetWordForm() {
+  wordForm.reset();
+  document.getElementById("word-id").value = "";
+  renderFlexaoFields(tipoSelect.value, null);
+  document.getElementById("word-form-title").textContent = "Adicionar palavra";
+  document.getElementById("word-submit").textContent = "Adicionar palavra";
+  document.getElementById("word-cancel").style.display = "none";
+}
+
+function editWord(id) {
+  const w = palavras.find(p => p.id === id);
+  if (!w) return;
+  document.getElementById("word-id").value = w.id;
+  tipoSelect.value = w.tipo || "substantivo";
+  renderFlexaoFields(tipoSelect.value, w.flexao);
+  document.getElementById("f-artigo").value = w.artigo;
+  document.getElementById("f-palavra").value = w.palavra;
+  document.getElementById("f-significado").value = w.significado;
+  document.getElementById("f-plural").value = w.plural || "";
+  document.getElementById("f-exemplo").value = w.exemplo || "";
+  document.getElementById("word-form-title").textContent = "Editar palavra";
+  document.getElementById("word-submit").textContent = "Salvar alterações";
+  document.getElementById("word-cancel").style.display = "inline-flex";
+  document.getElementById("f-palavra").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function removeWord(id) {
+  const w = palavras.find(p => p.id === id);
+  if (!w) return;
+  if (!confirm('Remover "' + w.palavra + '"?')) return;
+  palavras = palavras.filter(p => p.id !== id);
+  save(KEY_PALAVRAS, palavras);
+  renderWords();
+  toast("Palavra removida");
+}
+
+const LISTA_INCREMENTO = 6;
+let wordListLimite = LISTA_INCREMENTO;
+let wordDetalhesAbertos = new Set();
+
+searchInput.addEventListener("input", () => { wordListLimite = LISTA_INCREMENTO; renderWords(); });
+
+function toggleWordDetalhes(id) {
+  if (wordDetalhesAbertos.has(id)) wordDetalhesAbertos.delete(id);
+  else wordDetalhesAbertos.add(id);
+  renderWords();
+}
+
+function carregarMaisPalavras() {
+  wordListLimite += LISTA_INCREMENTO;
+  renderWords();
+}
+
+function renderWords() {
+  const list = document.getElementById("word-list");
+  const term = searchInput.value.trim().toLowerCase();
+  const filtered = palavras
+    .filter(w => !term ||
+      w.palavra.toLowerCase().includes(term) ||
+      w.significado.toLowerCase().includes(term))
+    .sort((a, b) => a.palavra.localeCompare(b.palavra, "de"));
+
+  document.getElementById("word-count").textContent =
+    palavras.length === 0 ? "" : filtered.length + " de " + palavras.length;
+
+  if (palavras.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="big">📓</div>Nenhuma palavra ainda.<br>Adicione a primeira acima.</div>';
+    return;
+  }
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhum resultado para “' + escapeHtml(term) + '”.</div>';
+    return;
+  }
+
+  const visiveis = filtered.slice(0, wordListLimite);
+
+  list.innerHTML = visiveis.map(w => {
+    const artClass = ["der", "die", "das"].includes(w.artigo) ? w.artigo : "";
+    const artHtml = w.artigo && w.artigo !== "—"
+      ? '<span class="art ' + artClass + '">' + escapeHtml(w.artigo) + '</span> '
+      : "";
+    const plural = w.plural ? '<div class="word-meta">Plural: ' + escapeHtml(w.plural) + "</div>" : "";
+    const exemplo = w.exemplo ? '<div class="word-example">„' + escapeHtml(w.exemplo) + "“</div>" : "";
+    const refHtml = flexaoRefHtml(w);
+    const decl = refHtml ? '<div class="declension-block"><div class="word-meta">Declinação</div>' + refHtml + "</div>" : "";
+    const temDetalhes = !!(plural || exemplo || decl);
+    const aberto = wordDetalhesAbertos.has(w.id);
+    const detalhesBlock = temDetalhes
+      ? '<div class="word-detalhes" style="display:' + (aberto ? "block" : "none") + ';">' + plural + exemplo + decl + "</div>" +
+        '<button type="button" class="link-toggle" onclick="toggleWordDetalhes(\'' + w.id + '\')">' +
+          (aberto ? "Menos detalhes ▲" : "Mais detalhes ▾") +
+        "</button>"
+      : "";
+    return '<div class="word-card">' +
+      '<div class="word-main">' +
+        '<div class="word-head">' + artHtml + escapeHtml(w.palavra) + "</div>" +
+        '<div class="word-meaning">' + escapeHtml(w.significado) + "</div>" +
+        maturidadeHtml(w) + detalhesBlock +
+      "</div>" +
+      '<div class="word-actions">' +
+        '<button class="btn btn-ghost btn-sm" onclick="editWord(\'' + w.id + '\')">Editar</button>' +
+        '<button class="btn btn-danger-ghost btn-sm" onclick="removeWord(\'' + w.id + '\')">Remover</button>' +
+      "</div>" +
+    "</div>";
+  }).join("");
+
+  if (filtered.length > visiveis.length) {
+    list.innerHTML += '<button class="btn btn-ghost btn-block" style="margin-top:12px;" onclick="carregarMaisPalavras()">' +
+      "Carregar mais (" + (filtered.length - visiveis.length) + " restante(s))</button>";
+  }
+}
+
+/* ============================================================
+   Caderno — Frases / Chunks (#2)
+   ============================================================ */
+const fraseForm = document.getElementById("frase-form");
+const fraseSearch = document.getElementById("frase-search");
+
+function parseTags(str) {
+  return (str || "").split(",").map(t => t.trim()).filter(Boolean);
+}
+
+fraseForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("frase-id").value;
+  const de = document.getElementById("fr-de").value.trim();
+  const pt = document.getElementById("fr-pt").value.trim();
+  if (!de || !pt) return;
+  const tags = parseTags(document.getElementById("fr-tags").value);
+
+  if (id) {
+    const f = frases.find(x => x.id === id);
+    if (f) { f.de = de; f.pt = pt; f.tags = tags; }
+    toast("Frase atualizada");
+  } else {
+    frases.push({
+      id: uid(), de, pt, tags,
+      nivel: 0, nivelRigor: 1, historico: [],
+      proximaRevisao: nowISO(), criadoEm: nowISO()
+    });
+    toast("Frase adicionada");
+  }
+  save(KEY_FRASES, frases);
+  resetFraseForm();
+  renderFrases();
+});
+
+document.getElementById("frase-cancel").addEventListener("click", resetFraseForm);
+
+function resetFraseForm() {
+  fraseForm.reset();
+  document.getElementById("frase-id").value = "";
+  document.getElementById("frase-form-title").innerHTML =
+    'Adicionar frase<span class="sub">Anote frases, expressões e chunks que você encontrou — alemão ↔ português.</span>';
+  document.getElementById("frase-submit").textContent = "Adicionar frase";
+  document.getElementById("frase-cancel").style.display = "none";
+}
+
+function editFrase(id) {
+  const f = frases.find(x => x.id === id);
+  if (!f) return;
+  document.getElementById("frase-id").value = f.id;
+  document.getElementById("fr-de").value = f.de;
+  document.getElementById("fr-pt").value = f.pt;
+  document.getElementById("fr-tags").value = (f.tags || []).join(", ");
+  document.getElementById("frase-form-title").textContent = "Editar frase";
+  document.getElementById("frase-submit").textContent = "Salvar alterações";
+  document.getElementById("frase-cancel").style.display = "inline-flex";
+  document.getElementById("fr-de").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function removeFrase(id) {
+  const f = frases.find(x => x.id === id);
+  if (!f) return;
+  if (!confirm("Remover esta frase?")) return;
+  frases = frases.filter(x => x.id !== id);
+  save(KEY_FRASES, frases);
+  renderFrases();
+  toast("Frase removida");
+}
+
+let fraseListLimite = LISTA_INCREMENTO;
+
+fraseSearch.addEventListener("input", () => { fraseListLimite = LISTA_INCREMENTO; renderFrases(); });
+
+function carregarMaisFrases() {
+  fraseListLimite += LISTA_INCREMENTO;
+  renderFrases();
+}
+
+function renderFrases() {
+  const list = document.getElementById("frase-list");
+  const term = fraseSearch.value.trim().toLowerCase();
+  const filtered = frases
+    .filter(f => !term ||
+      f.de.toLowerCase().includes(term) ||
+      f.pt.toLowerCase().includes(term) ||
+      (f.tags || []).some(t => t.toLowerCase().includes(term)))
+    .sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+
+  document.getElementById("frase-count").textContent =
+    frases.length === 0 ? "" : filtered.length + " de " + frases.length;
+
+  if (frases.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="big">💬</div>Nenhuma frase ainda.<br>Anote expressões e chunks que você encontrar.</div>';
+    return;
+  }
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhum resultado para “' + escapeHtml(term) + '”.</div>';
+    return;
+  }
+
+  const visiveis = filtered.slice(0, fraseListLimite);
+
+  list.innerHTML = visiveis.map(f => {
+    const tags = (f.tags || []).length
+      ? '<div class="tags">' + f.tags.map(t =>
+          '<span class="tag-chip" onclick="abrirGramaticaPorTag(\'' + escapeHtml(t).replace(/'/g, "\\'") + '\')">' + escapeHtml(t) + '</span>'
+        ).join("") + "</div>"
+      : "";
+    return '<div class="word-card">' +
+      '<div class="word-main">' +
+        '<div class="frase-de">' + escapeHtml(f.de) + "</div>" +
+        '<div class="frase-pt">' + escapeHtml(f.pt) + "</div>" +
+        tags + maturidadeHtml(f) +
+      "</div>" +
+      '<div class="word-actions">' +
+        '<button class="btn btn-ghost btn-sm" onclick="editFrase(\'' + f.id + '\')">Editar</button>' +
+        '<button class="btn btn-danger-ghost btn-sm" onclick="removeFrase(\'' + f.id + '\')">Remover</button>' +
+      "</div>" +
+    "</div>";
+  }).join("");
+
+  if (filtered.length > visiveis.length) {
+    list.innerHTML += '<button class="btn btn-ghost btn-block" style="margin-top:12px;" onclick="carregarMaisFrases()">' +
+      "Carregar mais (" + (filtered.length - visiveis.length) + " restante(s))</button>";
+  }
+}
+
+/* ============================================================
+   Treino — Menu de modos
+   ============================================================ */
+let session = null;
+
+function filaRevisao() {
+  const agora = Date.now();
+  return palavras
+    .filter(w => new Date(w.proximaRevisao).getTime() <= agora)
+    .sort((a, b) => taxaErro(b) - taxaErro(a) ||
+      new Date(a.proximaRevisao) - new Date(b.proximaRevisao));
+}
+function filaDeclinacao() {
+  const cells = [];
+  palavras.filter(w => w.tipo === "artigo" && w.flexao).forEach(w => {
+    CASOS.forEach(c => {
+      GENEROS.forEach(g => {
+        const v = w.flexao[c.key] && w.flexao[c.key][g.key];
+        if (v && v.trim()) {
+          cells.push({ wordId: w.id, palavra: w.palavra, caso: c.label, genero: g.label, esperado: v.trim() });
+        }
+      });
+    });
+  });
+  return shuffle(cells);
+}
+function filaBoss() {
+  return shuffle(palavras.filter(w => (w.nivel || 0) >= NIVEL_DOMINADA));
+}
+function filaReforco() {
+  return palavrasFracas().slice(0, REFORCO_LIMITE);
+}
+function filaTraducao() {
+  const agora = Date.now();
+  const pendentes = frases.filter(f => new Date(f.proximaRevisao).getTime() <= agora);
+  const base = pendentes.length ? pendentes : frases.slice();
+  return shuffle(base.map(f => ({ fraseId: f.id, dir: Math.random() < 0.5 ? "pt2de" : "de2pt" })));
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function openTrainMenu() {
+  session = null;
+  const c = document.getElementById("train-container");
+  const revN = filaRevisao().length;
+  const declN = filaDeclinacao().length;
+  const bossN = palavras.filter(w => (w.nivel || 0) >= NIVEL_DOMINADA).length;
+  const tradN = frases.length;
+  const reforcoN = filaReforco().length;
+
+  c.innerHTML =
+    '<h2>Treino</h2>' +
+    '<div class="mode-grid">' +
+      modeCard("revisao", "Revisão", "Repetição espaçada, priorizando o que você mais erra.",
+               revN ? revN + " na fila" : "Nada pendente agora") +
+      modeCard("reforco", "Reforço", "Palavras com maior taxa de erro histórico, fora do calendário de SRS.",
+               reforcoN ? reforcoN + " para reforçar" : "Nenhum item fraco agora", reforcoN === 0) +
+      modeCard("declinacao", "Declinação", "Caso + gênero → forma. Pergunta sempre determinística.",
+               declN ? declN + " formas" : "Cadastre artigos com declinação", declN === 0) +
+      modeCard("traducao", "Tradução de frases", "Produza a frase nos dois sentidos (PT↔DE).",
+               tradN ? tradN + " frases" : "Adicione frases no Caderno", tradN === 0) +
+      modeCard("boss", "Boss Fight", "Revisão mais difícil das palavras já dominadas (fora do calendário).",
+               bossN ? bossN + " dominadas" : "Domine palavras primeiro", bossN === 0) +
+    '</div>';
+}
+function modeCard(modo, titulo, desc, badge, disabled) {
+  const action = modo === "revisao" ? "openRevisaoNiveis()" : "startSession('" + modo + "')";
+  return '<button class="mode-card" ' + (disabled ? "disabled" : 'onclick="' + action + '"') + '>' +
+    '<div class="mc-title">' + titulo + '</div>' +
+    '<div class="mc-desc">' + desc + '</div>' +
+    '<div class="mc-badge">' + badge + '</div>' +
+  '</button>';
+}
+
+/* ============================================================
+   Treino — Revisão: escolha de nível (quantidade de itens)
+   ============================================================ */
+const NIVEIS_REVISAO = [
+  { key: "facil", nome: "Fácil", n: 5 },
+  { key: "medio", nome: "Médio", n: 10 },
+  { key: "dificil", nome: "Difícil", n: 20 }
+];
+
+function openRevisaoNiveis() {
+  const c = document.getElementById("train-container");
+  const fila = filaRevisao();
+  c.innerHTML =
+    '<button class="btn btn-ghost" onclick="openTrainMenu()">← Voltar</button>' +
+    '<h2>Revisão</h2>' +
+    '<p class="mc-desc" style="margin-bottom:16px;">' +
+      (fila.length ? fila.length + " palavra(s) pendente(s). Escolha quantas revisar:" : "Nada pendente agora.") +
+    '</p>' +
+    '<div class="mode-grid">' +
+      NIVEIS_REVISAO.map(function (nv) {
+        const qtd = Math.min(nv.n, fila.length);
+        const disabled = fila.length === 0;
+        return nivelCard(nv, qtd, disabled);
+      }).join("") +
+    '</div>';
+}
+function nivelCard(nv, qtd, disabled) {
+  return '<button class="mode-card" ' +
+    (disabled ? "disabled" : 'onclick="startSession(\'revisao\', ' + nv.n + ')"') + '>' +
+    '<div class="mc-title">' + nv.nome + '</div>' +
+    '<div class="mc-desc">' + nv.n + ' testes de revisão</div>' +
+    '<div class="mc-badge">' + (disabled ? "Nada pendente" : qtd + " nesta sessão") + '</div>' +
+  '</button>';
+}
+
+/* ============================================================
+   Treino — Sessão (genérica para os 5 modos)
+   ============================================================ */
+function startSession(modo, limite) {
+  let fila = [];
+  if (modo === "revisao") fila = filaRevisao();
+  else if (modo === "declinacao") fila = filaDeclinacao();
+  else if (modo === "traducao") fila = filaTraducao();
+  else if (modo === "boss") fila = filaBoss();
+  else if (modo === "reforco") fila = filaReforco();
+
+  if (limite) fila = fila.slice(0, limite);
+
+  session = { modo, fila, indice: 0, revelado: false, feedback: null, resultados: { ok: 0, err: 0 } };
+  renderTrain();
+}
+
+function renderTrain() {
+  const c = document.getElementById("train-container");
+  if (!session) { openTrainMenu(); return; }
+
+  // Fim da sessão
+  if (session.indice >= session.fila.length) {
+    renderResumo(c);
+    return;
+  }
+
+  const modo = session.modo;
+  if (modo === "declinacao") return renderDeclinacao(c);
+  if (modo === "traducao") return renderTraducao(c);
+  return renderPalavraCard(c); // revisao + boss
+}
+
+function topoSessao(label) {
+  const pos = session.indice + 1;
+  const total = session.fila.length;
+  return '<div class="train-counter">' + label + ' — ' + pos + ' de ' + total + '</div>';
+}
+
+function botoesAutoavaliacao() {
+  return '<div class="rate-buttons">' +
+    '<button class="btn rate-bad" onclick="responder(false)">Errei</button>' +
+    '<button class="btn rate-good" onclick="responder(true)">Acertei</button>' +
+  '</div>';
+}
+
+function campoResposta(placeholder) {
+  return '<input type="text" id="answer" class="answer-input" autocomplete="off" autocapitalize="off" ' +
+    'spellcheck="false" placeholder="' + placeholder + '">' +
+    '<div style="margin-top:18px;"><button class="btn btn-block" onclick="conferir()">Conferir</button></div>';
+}
+
+function feedbackHtml(esperado) {
+  if (!session.feedback) return "";
+  const f = session.feedback;
+  let txt = f === "exato" ? "✓ Correto!" : f === "quase" ? "≈ Quase — confira a ortografia" : "✗ Não foi dessa vez";
+  const corr = f === "exato" ? "" : '<span class="corr">Resposta: ' + escapeHtml(esperado) + "</span>";
+  return '<div class="feedback ' + f + '">' + txt + corr + "</div>" +
+    '<div style="margin-top:18px;"><button class="btn btn-block" onclick="avancar()">Continuar</button></div>';
+}
+
+/* --- Card de palavra (revisão + boss) --- */
+function renderPalavraCard(c) {
+  const w = session.fila[session.indice];
+  const item = palavras.find(p => p.id === w.id) || w;
+  const artClass = ["der", "die", "das"].includes(item.artigo) ? item.artigo : "";
+  const artHtml = item.artigo && item.artigo !== "—"
+    ? '<span class="art ' + artClass + '">' + escapeHtml(item.artigo) + '</span> '
+    : "";
+  const label = session.modo === "boss" ? "Boss Fight" : (session.modo === "reforco" ? "Reforço" : "Revisão");
+
+  // Boss e palavras graduadas usam Nível 2 (digitar PT -> DE). Revisão/Reforço N1 = reconhecer.
+  const rigor = session.modo === "boss" ? 2 : (item.nivelRigor || 1);
+
+  let html = topoSessao(label) + '<div class="flashcard">';
+
+  if (rigor >= 2) {
+    // Produção: mostra significado, pede a palavra em alemão
+    const esperado = artHtml ? (item.artigo + " " + item.palavra) : item.palavra;
+    html += '<div class="flash-prompt-label">Escreva em alemão</div>' +
+      '<div class="flash-word smaller">' + escapeHtml(item.significado) + '</div>';
+    if (!session.feedback) {
+      html += '<hr class="flash-divider">' + campoResposta("der Hund");
+    } else {
+      html += '<hr class="flash-divider">' + feedbackHtml(esperado);
+    }
+  } else {
+    // Reconhecimento: mostra alemão, revela significado, autoavalia
+    html += '<div class="flash-word">' + artHtml + escapeHtml(item.palavra) + '</div>' +
+      (item.exemplo ? '<div class="flash-example">„' + escapeHtml(item.exemplo) + '“</div>' : "");
+    if (!session.revelado) {
+      html += '<hr class="flash-divider"><button class="btn btn-block" onclick="revelar()">Revelar resposta</button>';
+    } else {
+      const plural = item.plural ? '<div class="flash-plural">Plural: ' + escapeHtml(item.plural) + '</div>' : "";
+      const refHtml = flexaoRefHtml(item);
+      const declTrain = refHtml
+        ? '<div style="margin-top:16px; display:flex; justify-content:center;"><div style="text-align:left;">' + refHtml + '</div></div>'
+        : "";
+      html += '<hr class="flash-divider"><div class="flash-answer">' + escapeHtml(item.significado) + '</div>' +
+        plural + declTrain + botoesAutoavaliacao();
+    }
+  }
+  html += '</div>';
+  c.innerHTML = html;
+  focusAnswer();
+}
+
+/* --- Card de declinação invertida (#10) --- */
+function renderDeclinacao(c) {
+  const cell = session.fila[session.indice];
+  let html = topoSessao("Declinação") + '<div class="flashcard">' +
+    '<div class="flash-prompt-label">Qual a forma?</div>' +
+    '<div class="flash-word smaller">' + escapeHtml(cell.palavra) + '</div>' +
+    '<div class="flash-example">' + escapeHtml(cell.caso) + ' · ' + escapeHtml(cell.genero) + '</div>';
+  if (!session.feedback) {
+    html += '<hr class="flash-divider">' + campoResposta("forma declinada");
+  } else {
+    html += '<hr class="flash-divider">' + feedbackHtml(cell.esperado);
+  }
+  html += '</div>';
+  c.innerHTML = html;
+  focusAnswer();
+}
+
+/* --- Card de tradução de frase (#3) --- */
+function renderTraducao(c) {
+  const ref = session.fila[session.indice];
+  const f = frases.find(x => x.id === ref.fraseId) || {};
+  const origem = ref.dir === "pt2de" ? f.pt : f.de;
+  const esperado = ref.dir === "pt2de" ? f.de : f.pt;
+  const rigor = f.nivelRigor || 1;
+  const label = ref.dir === "pt2de" ? "Traduza para o alemão" : "Traduza para o português";
+
+  let html = topoSessao("Tradução") + '<div class="flashcard">' +
+    '<div class="flash-prompt-label">' + label + '</div>' +
+    '<div class="flash-word smaller">' + escapeHtml(origem) + '</div>';
+
+  if (rigor >= 2) {
+    if (!session.feedback) html += '<hr class="flash-divider">' + campoResposta("…");
+    else html += '<hr class="flash-divider">' + feedbackHtml(esperado);
+  } else {
+    if (!session.revelado) {
+      html += '<hr class="flash-divider"><button class="btn btn-block" onclick="revelar()">Revelar tradução</button>';
+    } else {
+      html += '<hr class="flash-divider"><div class="flash-answer">' + escapeHtml(esperado) + '</div>' + botoesAutoavaliacao();
+    }
+  }
+  html += '</div>';
+  c.innerHTML = html;
+  focusAnswer();
+}
+
+function focusAnswer() {
+  const a = document.getElementById("answer");
+  if (a) {
+    a.focus();
+    a.addEventListener("keydown", e => { if (e.key === "Enter") conferir(); });
+  }
+}
+
+function revelar() {
+  session.revelado = true;
+  renderTrain();
+}
+
+/* Conferir resposta digitada (Nível 2) */
+function conferir() {
+  const a = document.getElementById("answer");
+  if (!a) return;
+  const modo = session.modo;
+  let esperado;
+  if (modo === "declinacao") {
+    esperado = session.fila[session.indice].esperado;
+  } else if (modo === "traducao") {
+    const ref = session.fila[session.indice];
+    const f = frases.find(x => x.id === ref.fraseId) || {};
+    esperado = ref.dir === "pt2de" ? f.de : f.pt;
+  } else {
+    const w = session.fila[session.indice];
+    const item = palavras.find(p => p.id === w.id) || w;
+    esperado = (item.artigo && item.artigo !== "—") ? (item.artigo + " " + item.palavra) : item.palavra;
+  }
+  session.feedback = verificar(a.value, esperado);
+  renderTrain();
+}
+
+/* Botão autoavaliação (Nível 1) */
+function responder(ok) {
+  registrarResultado(ok);
+  avancar();
+}
+
+/* Após feedback do Nível 2, continuar */
+function avancar() {
+  if (session.feedback !== null) {
+    // resultado do nível 2 já não foi contado — conta agora
+    const ok = session.feedback === "exato";
+    registrarResultado(ok);
+  }
+  session.indice++;
+  session.revelado = false;
+  session.feedback = null;
+  renderTrain();
+}
+
+function registrarResultado(ok) {
+  const modo = session.modo;
+  if (modo === "revisao") {
+    const w = session.fila[session.indice];
+    const real = palavras.find(p => p.id === w.id);
+    if (real) { aplicarResultadoSRS(real, ok); save(KEY_PALAVRAS, palavras); }
+  } else if (modo === "boss" || modo === "reforco") {
+    // fora do calendário SRS — só registra histórico (não altera nível/próxima revisão oficial)
+    const w = session.fila[session.indice];
+    const real = palavras.find(p => p.id === w.id);
+    if (real) { registrarHistorico(real, ok); save(KEY_PALAVRAS, palavras); }
+  } else if (modo === "traducao") {
+    const ref = session.fila[session.indice];
+    const real = frases.find(f => f.id === ref.fraseId);
+    if (real) { aplicarResultadoSRS(real, ok); save(KEY_FRASES, frases); }
+  } else if (modo === "declinacao") {
+    const w = session.fila[session.indice];
+    const real = palavras.find(p => p.id === w.wordId);
+    if (real) { registrarHistorico(real, ok); save(KEY_PALAVRAS, palavras); }
+  }
+  if (ok) session.resultados.ok++; else session.resultados.err++;
+}
+
+function renderResumo(c) {
+  if (session.fila.length === 0) {
+    const msgs = {
+      revisao: "Nenhuma palavra para revisar agora.",
+      declinacao: "Nenhuma forma de declinação cadastrada.",
+      traducao: "Nenhuma frase para treinar.",
+      boss: "Nenhuma palavra dominada ainda.",
+      reforco: "Nenhum item fraco no momento — mande bem!"
+    };
+    c.innerHTML = '<div class="empty"><div class="big">✅</div>' + (msgs[session.modo] || "Nada por aqui.") +
+      '</div><button class="btn btn-block" onclick="openTrainMenu()">Voltar ao Treino</button>';
+    return;
+  }
+  const r = session.resultados;
+  const total = r.ok + r.err;
+  const pct = total ? Math.round((r.ok / total) * 100) : 0;
+  c.innerHTML =
+    '<div class="empty"><div class="big">🎉</div><strong>Sessão concluída!</strong></div>' +
+    '<div class="summary-stats">' +
+      '<div class="stat"><div class="num">' + r.ok + '</div><div class="lbl">Acertos</div></div>' +
+      '<div class="stat"><div class="num">' + r.err + '</div><div class="lbl">Erros</div></div>' +
+      '<div class="stat"><div class="num">' + pct + '%</div><div class="lbl">Aproveitamento</div></div>' +
+    '</div>' +
+    '<div style="text-align:center; color:var(--muted); margin-bottom:18px;">' +
+      total + ' item(ns) treinado(s)</div>' +
+    '<button class="btn btn-block" onclick="openTrainMenu()">Voltar ao Treino</button>';
+}
+
+/* ============================================================
+   Gramática (#11 tags)
+   ============================================================ */
+const gramForm = document.getElementById("gram-form");
+let gramFiltroTag = null;
+
+function abrirGramaticaPorTag(tag) {
+  gramFiltroTag = tag;
+  showView("gramatica");
+}
+
+gramForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("gram-id").value;
+  const titulo = document.getElementById("g-titulo").value.trim();
+  const corpo = document.getElementById("g-corpo").value.trim();
+  if (!titulo || !corpo) return;
+  const tags = parseTags(document.getElementById("g-tags").value);
+
+  if (id) {
+    const g = gramatica.find(x => x.id === id);
+    if (g) { g.titulo = titulo; g.corpo = corpo; g.tags = tags; }
+    toast("Anotação atualizada");
+  } else {
+    gramatica.push({ id: uid(), titulo, corpo, tags, criadoEm: nowISO() });
+    toast("Anotação adicionada");
+  }
+  save(KEY_GRAMATICA, gramatica);
+  resetGramForm();
+  renderGram();
+});
+
+document.getElementById("gram-cancel").addEventListener("click", resetGramForm);
+
+function resetGramForm() {
+  gramForm.reset();
+  document.getElementById("gram-id").value = "";
+  document.getElementById("gram-form-title").textContent = "Adicionar anotação";
+  document.getElementById("gram-submit").textContent = "Adicionar anotação";
+  document.getElementById("gram-cancel").style.display = "none";
+}
+
+function editGram(id) {
+  const g = gramatica.find(x => x.id === id);
+  if (!g) return;
+  document.getElementById("gram-id").value = g.id;
+  document.getElementById("g-titulo").value = g.titulo;
+  document.getElementById("g-corpo").value = g.corpo;
+  document.getElementById("g-tags").value = (g.tags || []).join(", ");
+  document.getElementById("gram-form-title").textContent = "Editar anotação";
+  document.getElementById("gram-submit").textContent = "Salvar alterações";
+  document.getElementById("gram-cancel").style.display = "inline-flex";
+  document.getElementById("g-titulo").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function removeGram(id) {
+  const g = gramatica.find(x => x.id === id);
+  if (!g) return;
+  if (!confirm('Remover a anotação "' + g.titulo + '"?')) return;
+  gramatica = gramatica.filter(x => x.id !== id);
+  save(KEY_GRAMATICA, gramatica);
+  renderGram();
+  toast("Anotação removida");
+}
+
+function limparFiltroGram() {
+  gramFiltroTag = null;
+  renderGram();
+}
+
+function gramCorrespondeTag(g, tag) {
+  const t = tag.toLowerCase();
+  return (g.tags || []).some(x => x.toLowerCase() === t) ||
+    g.titulo.toLowerCase().includes(t);
+}
+
+function renderGram() {
+  const list = document.getElementById("gram-list");
+  const bar = document.getElementById("gram-filter-bar");
+
+  bar.innerHTML = gramFiltroTag
+    ? '<div class="gram-filter-bar">Filtrando por <span class="tag-chip static">' + escapeHtml(gramFiltroTag) + '</span>' +
+      '<button class="btn btn-ghost btn-sm" onclick="limparFiltroGram()">Limpar filtro</button></div>'
+    : "";
+
+  if (gramatica.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="big">📐</div>Nenhuma anotação ainda.<br>Registre suas regras de gramática acima.</div>';
+    return;
+  }
+
+  let itens = gramatica.slice().sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+  if (gramFiltroTag) itens = itens.filter(g => gramCorrespondeTag(g, gramFiltroTag));
+
+  if (itens.length === 0) {
+    list.innerHTML = '<div class="empty">Nenhuma anotação com a tag “' + escapeHtml(gramFiltroTag) + '”.<br>' +
+      '<span class="hint">Crie uma anotação com essa tag para ligá-la às frases.</span></div>';
+    return;
+  }
+
+  list.innerHTML = itens.map(g => {
+    const tags = (g.tags || []).length
+      ? '<div class="tags">' + g.tags.map(t => '<span class="tag-chip static">' + escapeHtml(t) + '</span>').join("") + "</div>"
+      : "";
+    return '<div class="gram-card">' +
+      '<div class="gram-head">' +
+        '<div class="gram-title">' + escapeHtml(g.titulo) + '</div>' +
+        '<div class="gram-actions">' +
+          '<button class="btn btn-ghost btn-sm" onclick="editGram(\'' + g.id + '\')">Editar</button>' +
+          '<button class="btn btn-danger-ghost btn-sm" onclick="removeGram(\'' + g.id + '\')">Remover</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="gram-body">' + escapeHtml(g.corpo) + '</div>' + tags +
+    '</div>';
+  }).join("");
+}
+
+/* ============================================================
+   Progresso — Espelho de Evolução (#6) + Dados/Backup + Semente
+   ============================================================ */
+function calcularStreak() {
+  const dias = new Set();
+  const coletar = arr => arr.forEach(item => (item.historico || []).forEach(h => dias.add(diaChave(h.ts))));
+  coletar(palavras);
+  coletar(frases);
+  if (dias.size === 0) return 0;
+
+  let streak = 0;
+  let cursor = new Date();
+  // se não estudou hoje, começa de ontem para não zerar streak válido
+  if (!dias.has(diaChave(cursor.getTime()))) cursor = addDays(cursor, -1);
+  while (dias.has(diaChave(cursor.getTime()))) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+function renderDashboard() {
+  const el = document.getElementById("dashboard");
+  const total = palavras.length;
+  const dominadas = palavras.filter(w => (w.nivel || 0) >= NIVEL_DOMINADA).length;
+  const emProgresso = palavras.filter(w => (w.nivel || 0) > 0 && (w.nivel || 0) < NIVEL_DOMINADA).length;
+
+  let acertos = 0, tentativas = 0;
+  const somar = arr => arr.forEach(item => (item.historico || []).forEach(h => { tentativas++; if (h.ok) acertos++; }));
+  somar(palavras); somar(frases);
+  const taxa = tentativas ? Math.round((acertos / tentativas) * 100) : 0;
+  const streak = calcularStreak();
+
+  if (total === 0 && frases.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="big">🪞</div>Seu espelho ainda está vazio.<br>Comece a treinar para ver sua evolução.</div>';
+    return;
+  }
+
+  const pctDominadas = total ? Math.round((dominadas / total) * 100) : 0;
+
+  el.innerHTML =
+    '<div class="dash-grid">' +
+      '<div class="dash-card"><div class="num">' + total + '</div><div class="lbl">Palavras</div></div>' +
+      '<div class="dash-card"><div class="num">' + frases.length + '</div><div class="lbl">Frases</div></div>' +
+      '<div class="dash-card"><div class="num accent">' + dominadas + '</div><div class="lbl">Dominadas</div></div>' +
+      '<div class="dash-card"><div class="num">' + emProgresso + '</div><div class="lbl">Em progresso</div></div>' +
+      '<div class="dash-card"><div class="num">' + taxa + '%</div><div class="lbl">Aproveitamento</div></div>' +
+      '<div class="dash-card"><div class="num">' + streak + '</div><div class="lbl">Dias seguidos</div></div>' +
+    '</div>' +
+    '<div style="margin-top:16px;">' +
+      '<div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">' +
+        '<span>Domínio do caderno</span><span>' + pctDominadas + '%</span></div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pctDominadas + '%;"></div></div>' +
+    '</div>';
+}
+
+/* --- Itens para reforçar (palavras + frases com maior taxa de erro) --- */
+let reforcoListaAberta = { palavras: false, frases: false };
+
+function toggleReforcoLista(tipo) {
+  reforcoListaAberta[tipo] = !reforcoListaAberta[tipo];
+  renderReforco();
+}
+
+function reforcoMetricaHtml(tipo, fracas, total, temPratica) {
+  const pct = total ? Math.round((fracas.length / total) * 100) : 0;
+  const aberta = reforcoListaAberta[tipo];
+  const labelTipo = tipo === "palavras" ? "palavras" : "frases";
+  let html = '<div class="dash-card" style="text-align:left; padding:14px 16px;">' +
+    '<div style="display:flex; align-items:baseline; gap:6px;">' +
+      '<span class="num' + (fracas.length ? ' accent' : '') + '">' + fracas.length + '</span>' +
+      '<span class="lbl">de ' + total + ' ' + labelTipo + ' precisam de reforço (' + pct + '%)</span>' +
+    '</div>' +
+    '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
+    '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">' +
+      '<button class="btn btn-ghost" onclick="toggleReforcoLista(\'' + tipo + '\')">' +
+        (aberta ? "Ocultar lista" : "Ver " + labelTipo + " fracas") +
+      '</button>';
+  if (temPratica) {
+    html += '<button class="btn" onclick="showView(\'treino\'); startSession(\'reforco\');">Praticar ' + labelTipo + ' fracas agora</button>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function renderReforco() {
+  const el = document.getElementById("reforco-lista");
+  const fracasP = palavrasFracas();
+  const fracasF = frasesFracas();
+
+  if (palavras.length === 0 && frases.length === 0) {
+    el.innerHTML = '<div class="empty">Nenhum item com histórico de erro suficiente ainda. Continue treinando — assim que houver dados, os pontos fracos aparecem aqui.</div>';
+    return;
+  }
+
+  const linhaPalavra = w => {
+    const artHtml = w.artigo && w.artigo !== "—" ? escapeHtml(w.artigo) + " " : "";
+    const pct = Math.round(taxaErro(w) * 100);
+    return '<div class="word-card">' +
+      '<div class="word-main">' +
+        '<div class="word-head">' + artHtml + escapeHtml(w.palavra) + '</div>' +
+        '<div class="word-meaning">' + escapeHtml(w.significado) + '</div>' +
+        '<div class="word-meta">' + pct + '% de erro · ' + w.historico.length + ' tentativa(s)</div>' +
+      '</div></div>';
+  };
+  const linhaFrase = f => {
+    const pct = Math.round(taxaErro(f) * 100);
+    return '<div class="word-card">' +
+      '<div class="word-main">' +
+        '<div class="word-head">' + escapeHtml(f.de || f.pt || "") + '</div>' +
+        '<div class="word-meaning">' + escapeHtml(f.pt || "") + '</div>' +
+        '<div class="word-meta">' + pct + '% de erro · ' + f.historico.length + ' tentativa(s)</div>' +
+      '</div></div>';
+  };
+
+  let html = '<div class="dash-grid" style="grid-template-columns:1fr;">';
+  if (palavras.length) html += reforcoMetricaHtml("palavras", fracasP, palavras.length, true);
+  if (frases.length) html += reforcoMetricaHtml("frases", fracasF, frases.length, false);
+  html += '</div>';
+
+  if (reforcoListaAberta.palavras && fracasP.length) {
+    html += '<h3 style="font-size:0.9rem; color:var(--muted); margin:16px 0 8px;">Palavras fracas</h3>' +
+      fracasP.slice(0, REFORCO_LIMITE).map(linhaPalavra).join("");
+  }
+  if (reforcoListaAberta.frases && fracasF.length) {
+    html += '<h3 style="font-size:0.9rem; color:var(--muted); margin:16px 0 8px;">Frases fracas</h3>' +
+      fracasF.slice(0, REFORCO_LIMITE).map(linhaFrase).join("");
+  }
+
+  el.innerHTML = html;
+}
+
+/* --- Backup Export/Import (.json) --- */
+function exportarDados() {
+  const dados = {
+    app: "Deutsch Lerner",
+    versao: 2,
+    exportadoEm: nowISO(),
+    palavras, gramatica, frases
+  };
+  const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const d = new Date();
+  const stamp = d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+  a.href = url;
+  a.download = "deutsch-lerner-backup-" + stamp + ".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast("Backup exportado");
+}
+
+document.getElementById("import-file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const dados = JSON.parse(reader.result);
+      const np = Array.isArray(dados.palavras) ? dados.palavras.length : 0;
+      const nf = Array.isArray(dados.frases) ? dados.frases.length : 0;
+      const ng = Array.isArray(dados.gramatica) ? dados.gramatica.length : 0;
+      if (!confirm("Substituir TODOS os dados atuais por este backup?\n\n" +
+          np + " palavras · " + nf + " frases · " + ng + " anotações")) {
+        return;
+      }
+      palavras = Array.isArray(dados.palavras) ? dados.palavras : [];
+      gramatica = Array.isArray(dados.gramatica) ? dados.gramatica : [];
+      frases = Array.isArray(dados.frases) ? dados.frases : [];
+      migrarPalavras(); migrarFrases(); migrarGramatica();
+      save(KEY_PALAVRAS, palavras);
+      save(KEY_GRAMATICA, gramatica);
+      save(KEY_FRASES, frases);
+      renderWords(); renderFrases(); renderGram(); renderDashboard();
+      toast("Backup importado");
+    } catch (err) {
+      console.error(err);
+      toast("Arquivo inválido");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* --- Semente inicial (#1): cola lista palavra ; significado ; artigo --- */
+function importarSemente() {
+  const txt = document.getElementById("seed-text").value.trim();
+  if (!txt) { toast("Cole uma lista primeiro"); return; }
+  const linhas = txt.split("\n").map(l => l.trim()).filter(Boolean);
+  let add = 0;
+  linhas.forEach(linha => {
+    const partes = linha.split(/[;|\t]/).map(p => p.trim());
+    const palavra = partes[0];
+    const significado = partes[1];
+    if (!palavra || !significado) return;
+    let artigo = (partes[2] || "—").toLowerCase();
+    if (!["der", "die", "das"].includes(artigo)) artigo = "—";
+    palavras.push({
+      id: uid(),
+      tipo: artigo === "—" ? "outro" : "substantivo",
+      artigo, palavra, significado,
+      plural: "", exemplo: "", flexao: null,
+      nivel: 0, nivelRigor: 1, historico: [],
+      proximaRevisao: nowISO(), criadoEm: nowISO()
+    });
+    add++;
+  });
+  if (add === 0) { toast("Nenhuma linha válida"); return; }
+  save(KEY_PALAVRAS, palavras);
+  document.getElementById("seed-text").value = "";
+  renderWords();
+  toast(add + " palavra(s) importada(s)");
+}
+
+/* ============================================================
+   Arquivo de dados (File System Access API)
+   Sincroniza automaticamente com um .json real escolhido pelo usuário.
+   localStorage continua como espelho de segurança.
+   ============================================================ */
+let fileHandle = null;
+let fileConectado = false;
+let escreverTimer = null;
+
+function suportaFS() {
+  return typeof window.showSaveFilePicker === "function";
+}
+
+function snapshotDados() {
+  return {
+    app: "Deutsch Lerner",
+    versao: 2,
+    exportadoEm: nowISO(),
+    palavras, gramatica, frases
+  };
+}
+
+/* --- IndexedDB mínimo só para lembrar o handle do arquivo entre sessões --- */
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open("deutsch_fs", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("handles");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function idbGet(key) {
+  return idbOpen().then(db => new Promise(resolve => {
+    const g = db.transaction("handles", "readonly").objectStore("handles").get(key);
+    g.onsuccess = () => resolve(g.result || null);
+    g.onerror = () => resolve(null);
+  })).catch(() => null);
+}
+function idbSet(key, val) {
+  return idbOpen().then(db => new Promise(resolve => {
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").put(val, key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+  })).catch(() => false);
+}
+function idbDel(key) {
+  return idbOpen().then(db => new Promise(resolve => {
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").delete(key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+  })).catch(() => false);
+}
+
+/* --- Permissões do handle --- */
+async function pedirPermissao(handle, escrita) {
+  const opts = { mode: escrita ? "readwrite" : "read" };
+  if ((await handle.queryPermission(opts)) === "granted") return true;
+  if ((await handle.requestPermission(opts)) === "granted") return true;
+  return false;
+}
+
+/* --- Gravação no arquivo --- */
+async function persistirArquivoImediato() {
+  if (!fileHandle) return;
+  try {
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify(snapshotDados(), null, 2));
+    await w.close();
+    fileConectado = true;
+  } catch (e) {
+    console.warn("Falha ao gravar no arquivo", e);
+    fileConectado = false;
+    toast("Não consegui gravar no arquivo");
+  }
+  atualizarStatusArquivo();
+}
+function persistirArquivo() {
+  if (!fileHandle || !fileConectado) return;
+  clearTimeout(escreverTimer);
+  escreverTimer = setTimeout(persistirArquivoImediato, 300);
+}
+
+/* --- Carregar dados do arquivo para o app --- */
+async function carregarDoArquivo() {
+  try {
+    const file = await fileHandle.getFile();
+    const txt = (await file.text()).trim();
+    if (txt) {
+      const dados = JSON.parse(txt);
+      palavras = Array.isArray(dados.palavras) ? dados.palavras : [];
+      gramatica = Array.isArray(dados.gramatica) ? dados.gramatica : [];
+      frases = Array.isArray(dados.frases) ? dados.frases : [];
+      migrarPalavras(); migrarFrases(); migrarGramatica();
+      localStorage.setItem(KEY_PALAVRAS, JSON.stringify(palavras));
+      localStorage.setItem(KEY_GRAMATICA, JSON.stringify(gramatica));
+      localStorage.setItem(KEY_FRASES, JSON.stringify(frases));
+      renderWords(); renderFrases(); renderGram(); renderDashboard();
+    } else {
+      // arquivo vazio (recém-criado): grava o estado atual nele
+      await persistirArquivoImediato();
+    }
+    fileConectado = true;
+  } catch (e) {
+    console.warn("Falha ao ler o arquivo", e);
+    fileConectado = false;
+    toast("Não consegui ler o arquivo");
+  }
+}
+
+/* --- Ações de UI --- */
+async function conectarArquivoNovo() {
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: "deutsch-lerner-dados.json",
+      types: [{ description: "Dados Deutsch Lerner", accept: { "application/json": [".json"] } }]
+    });
+    fileHandle = handle;
+    fileConectado = true;
+    await idbSet("dataFile", handle);
+    await persistirArquivoImediato();
+    toast("Arquivo conectado");
+  } catch (e) { /* cancelado */ }
+  atualizarStatusArquivo();
+}
+
+async function abrirArquivoExistente() {
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      multiple: false,
+      types: [{ description: "Dados Deutsch Lerner", accept: { "application/json": [".json"] } }]
+    });
+    if (!confirm("Carregar os dados deste arquivo?\n\nOs dados atuais no app serão substituídos pelos do arquivo (e o app passa a gravar nele automaticamente).")) {
+      return;
+    }
+    fileHandle = handle;
+    fileConectado = true;
+    await idbSet("dataFile", handle);
+    await carregarDoArquivo();
+    toast("Arquivo carregado e conectado");
+  } catch (e) { /* cancelado */ }
+  atualizarStatusArquivo();
+}
+
+async function reconectarArquivo() {
+  if (!fileHandle) return;
+  if (await pedirPermissao(fileHandle, true)) {
+    fileConectado = true;
+    await carregarDoArquivo();
+    toast("Arquivo reconectado");
+  } else {
+    toast("Permissão negada");
+  }
+  atualizarStatusArquivo();
+}
+
+async function salvarAgora() {
+  await persistirArquivoImediato();
+  toast("Salvo no arquivo");
+}
+
+async function desconectarArquivo() {
+  if (!confirm("Desconectar o arquivo? Seus dados continuam salvos no navegador; o arquivo deixa de ser atualizado automaticamente.")) return;
+  fileHandle = null;
+  fileConectado = false;
+  await idbDel("dataFile");
+  toast("Arquivo desconectado");
+  atualizarStatusArquivo();
+}
+
+/* --- Status na aba Progresso --- */
+function atualizarStatusArquivo() {
+  const st = document.getElementById("file-status");
+  const ac = document.getElementById("file-actions");
+  if (!st || !ac) return;
+
+  if (!suportaFS()) {
+    st.innerHTML = '<div style="color:var(--muted); font-size:0.9rem;">Este recurso precisa do app <strong>instalado</strong> (ou aberto via <strong>localhost</strong>). Abrindo o arquivo direto (file://) ele fica indisponível — aqui os dados ficam no navegador; use Exportar/Importar abaixo.</div>';
+    ac.innerHTML = "";
+    return;
+  }
+  if (fileConectado && fileHandle) {
+    st.innerHTML = '<div style="color:var(--ok); font-weight:600;">✓ Sincronizando com <strong>' + escapeHtml(fileHandle.name) + '</strong></div>' +
+      '<div style="color:var(--muted); font-size:0.85rem; margin-top:2px;">Cada alteração é gravada automaticamente nesse arquivo.</div>';
+    ac.innerHTML = '<button class="btn btn-ghost" onclick="salvarAgora()">Salvar agora</button>' +
+      '<button class="btn btn-danger-ghost" onclick="desconectarArquivo()">Desconectar</button>';
+  } else if (fileHandle && !fileConectado) {
+    st.innerHTML = '<div style="color:var(--warn); font-weight:600;">Arquivo configurado: ' + escapeHtml(fileHandle.name) + '</div>' +
+      '<div style="color:var(--muted); font-size:0.85rem;">Clique para reconectar e liberar a gravação automática nesta sessão.</div>';
+    ac.innerHTML = '<button class="btn" onclick="reconectarArquivo()">Reconectar arquivo</button>' +
+      '<button class="btn btn-danger-ghost" onclick="desconectarArquivo()">Esquecer arquivo</button>';
+  } else {
+    st.innerHTML = '<div style="color:var(--muted); font-size:0.9rem;">Não conectado. Seus dados estão só no navegador.</div>';
+    ac.innerHTML = '<button class="btn" onclick="conectarArquivoNovo()">Criar arquivo de dados</button>' +
+      '<button class="btn btn-ghost" onclick="abrirArquivoExistente()">Abrir arquivo existente</button>';
+  }
+}
+
+/* --- Reconexão automática ao abrir o app --- */
+async function iniciarArquivo() {
+  if (!suportaFS()) { atualizarStatusArquivo(); return; }
+  try {
+    const handle = await idbGet("dataFile");
+    if (handle) {
+      fileHandle = handle;
+      if ((await handle.queryPermission({ mode: "readwrite" })) === "granted") {
+        fileConectado = true;
+        await carregarDoArquivo();
+      } else {
+        fileConectado = false; // precisa de um clique para reconectar
+      }
+    }
+  } catch (e) {
+    console.warn("Reconexão de arquivo falhou", e);
+  }
+  atualizarStatusArquivo();
+}
+
+/* ============================================================
+   Inicialização
+   ============================================================ */
+migrarPalavras();
+migrarFrases();
+migrarGramatica();
+renderFlexaoFields(tipoSelect.value, null);
+renderWords();
+renderFrases();
+renderGram();
+iniciarArquivo();
+
+/* Service worker — habilita instalação e uso offline.
+   Só registra quando servido por http(s); ignorado em file://. */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err =>
+      console.warn("Service worker não registrado:", err));
+  });
+}
+</script>
+</body>
+</html>
