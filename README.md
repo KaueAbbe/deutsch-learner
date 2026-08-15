@@ -1,10 +1,10 @@
 # Deutsch Lerner
 
-Um caderno inteligente para estudo de alemão — pessoal, offline e sem frescura.
+Um caderno inteligente para estudo de alemão — pessoal e offline.
 
 ## Objetivo do projeto
 
-O Deutsch Lerner não é um app de lições prontas, no estilo Duolingo. É um **espelho, não um curso**: ele reflete o que a pessoa que estuda já pesquisou e anotou por conta própria, e depois testa essa mesma pessoa sobre esse conteúdo.
+O Deutsch Lerner não é um app de lições prontas. É um **espelho, não um curso**: ele reflete o que a pessoa que estuda já pesquisou e anotou por conta própria, e depois testa essa mesma pessoa sobre esse conteúdo.
 
 A ideia central é que **pesquisar e anotar É o aprendizado** — o app nunca gera declinações, exemplos ou traduções sozinho; tudo isso o usuário digita. O app só guarda, organiza e cobra de volta, com repetição espaçada, mantendo sempre o vínculo entre palavra, significado e um exemplo de uso real.
 
